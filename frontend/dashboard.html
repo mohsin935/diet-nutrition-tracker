@@ -67,14 +67,9 @@
         .meal-date-controls button { width: 42px; cursor: pointer; font-weight: 700; }
         .meal-date-controls button:disabled { opacity: 0.45; cursor: not-allowed; }
         .meal-date-controls input { padding: 8px 10px; }
-        .macro-summary { display: flex; gap: 20px; margin-top: 20px; flex-wrap: wrap; }
-        .macro-card {
-            background: var(--white); padding: 18px 22px; border-radius: 16px; flex: 1;
-            min-width: 150px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); border: 1px solid #f1f5f9;
-        }
         .monthly-chart-container { position: relative; height: 340px; }
         @media (max-width: 600px) {
-            .monthly-chart-container { height: 280px; }
+            .monthly-chart-container { height: 260px; }
         }
     </style>
 </head>
@@ -90,6 +85,7 @@
             <a href="bmi.html">BMI</a>
             <a href="profile.html">Profile</a>
             <a href="guide.html">Guide</a>
+            <a href="/nutrition-lookup">Food Lookup</a>
             <a href="about.html">About</a>
             <a href="contact.html">Contact</a>
             <a href="#" id="logoutBtn" style="background: #ef4444; color: var(--white); padding: 6px 18px; border-radius: 20px; font-weight: 600; text-decoration: none;">Logout</a>
@@ -139,17 +135,6 @@
             </div>
         </div>
 
-        <div class="macro-summary" aria-label="Selected day's nutrition totals">
-            <div class="macro-card">
-                <h3 style="font-size: 15px; color: var(--text-muted); margin-bottom: 8px;">Carbohydrates</h3>
-                <p style="font-size: 22px; font-weight: 800; color: var(--text-main);"><span id="carbsConsumed">0</span> <span style="font-size: 14px; font-weight: normal; color: var(--text-muted);">g</span></p>
-            </div>
-            <div class="macro-card">
-                <h3 style="font-size: 15px; color: var(--text-muted); margin-bottom: 8px;">Fats</h3>
-                <p style="font-size: 22px; font-weight: 800; color: var(--text-main);"><span id="fatsConsumed">0</span> <span style="font-size: 14px; font-weight: normal; color: var(--text-muted);">g</span></p>
-            </div>
-        </div>
-
         <div style="margin-top: 40px; display: flex; gap: 25px; flex-wrap: wrap;">
             <div style="flex: 2; min-width: 320px; display: flex; flex-direction: column; gap: 25px;">
                 <div style="background: var(--white); padding: 25px; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); border: 1px solid #f1f5f9;">
@@ -166,13 +151,24 @@
                         </select>
                         <select id="mealSelect" style="flex: 2; min-width: 160px; padding: 12px 16px; border-radius: 12px; border: 1px solid #cbd5e1; outline: none; font-size: 15px; background-color: var(--white); cursor: pointer;">
                             <option value="" data-cals="0" data-prot="0">Select food item...</option>
-                            <option value="Roti" data-cals="120" data-prot="3">Roti / Chapati (1 pc)</option>
-                            <option value="White Rice" data-cals="250" data-prot="5">Chawal / White Rice (1 plate)</option>
-                            <option value="Fried Egg" data-cals="90" data-prot="6">Anda / Fried Egg (1 pc)</option>
-                            <option value="Boiled Egg" data-cals="78" data-prot="6">Boiled Egg (1 pc)</option>
-                            <option value="Chai" data-cals="75" data-prot="2">Chai (1 cup)</option>
-                            <option value="Chicken Karahi" data-cals="350" data-prot="25">Chicken Karahi (1 serving)</option>
-                            <option value="Apple" data-cals="52" data-prot="0">Apple (1 medium)</option>
+                            <option value="Roti / Chapati" data-cals="104" data-prot="3">Roti / Chapati (1 medium)</option>
+                            <option value="Paratha" data-cals="210" data-prot="4">Paratha (1 plain)</option>
+                            <option value="Naan" data-cals="260" data-prot="8">Naan (1 tandoori)</option>
+                            <option value="White Bread" data-cals="75" data-prot="2.5">White Bread (1 slice)</option>
+                            <option value="Brown Bread" data-cals="70" data-prot="3">Brown Bread (1 slice)</option>
+                            <option value="Mixed Sabzi / Aloo Gobhi" data-cals="150" data-prot="3">Mixed Sabzi / Aloo Gobhi (1 bowl)</option>
+                            <option value="Bhindi Masala" data-cals="140" data-prot="3">Bhindi Masala (1 bowl)</option>
+                            <option value="Daal Chana / Masoor" data-cals="180" data-prot="11">Daal Chana / Masoor (1 bowl)</option>
+                            <option value="Chicken Karahi / Curry" data-cals="280" data-prot="26">Chicken Karahi / Curry (1 serving)</option>
+                            <option value="Boiled Egg" data-cals="78" data-prot="6">Boiled Egg (1 large)</option>
+                            <option value="Omelette" data-cals="180" data-prot="12">Omelette (2 eggs)</option>
+                            <option value="White Rice" data-cals="240" data-prot="4.5">White Rice (1 plate)</option>
+                            <option value="Biryani" data-cals="420" data-prot="18">Biryani (1 plate)</option>
+                            <option value="Chai with Milk &amp; Sugar" data-cals="90" data-prot="2">Chai with Milk &amp; Sugar (1 cup)</option>
+                            <option value="Dahi / Yogurt" data-cals="100" data-prot="6">Dahi / Yogurt (1 bowl)</option>
+                            <option value="Lassi" data-cals="160" data-prot="6">Lassi (1 glass)</option>
+                            <option value="Fried Egg" data-cals="90" data-prot="6">Fried Egg (1 large)</option>
+                            <option value="Apple" data-cals="52" data-prot="0.3">Apple (1 medium)</option>
                             <option value="Milk" data-cals="150" data-prot="8">Milk (1 glass)</option>
                             <option value="Custom" data-cals="" data-prot="">Custom Item</option>
                         </select>
@@ -180,8 +176,6 @@
                         <input type="number" id="mealQty" placeholder="Qty" value="1" min="1" style="width: 65px; padding: 12px; border-radius: 12px; border: 1px solid #cbd5e1; outline: none; font-size: 15px; text-align: center;">
                         <input type="number" id="mealCalories" placeholder="Kcal" style="width: 80px; padding: 12px; border-radius: 12px; border: 1px solid #cbd5e1; outline: none; font-size: 15px;">
                         <input type="number" id="mealProtein" placeholder="Protein" style="width: 85px; padding: 12px; border-radius: 12px; border: 1px solid #cbd5e1; outline: none; font-size: 15px;">
-                        <input type="number" id="mealCarbs" placeholder="Carbs" min="0" style="width: 80px; padding: 12px; border-radius: 12px; border: 1px solid #cbd5e1; outline: none; font-size: 15px;">
-                        <input type="number" id="mealFats" placeholder="Fats" min="0" style="width: 75px; padding: 12px; border-radius: 12px; border: 1px solid #cbd5e1; outline: none; font-size: 15px;">
                         <button id="addMealBtn" style="padding: 12px 20px; border-radius: 12px; font-size: 15px; background: var(--primary-color); color: white; border: none; cursor: pointer;">Add</button>
                     </div>
                 </div>
@@ -201,8 +195,11 @@
         </div>
 
         <section style="margin-top: 40px; background: var(--white); padding: 25px; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); border: 1px solid #f1f5f9;">
-            <h2 style="font-size: 20px; margin-bottom: 18px; color: var(--text-main);">Monthly Progress</h2>
-            <div class="monthly-chart-container">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px;">
+                <h2 style="font-size: 20px; color: var(--text-main);">Monthly Progress</h2>
+                <button type="button" id="monthlyAnalyticsToggle" aria-expanded="false" aria-controls="monthlyChartContainer" style="padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; background: var(--primary-color); color: white; border: none; cursor: pointer;">Show Monthly Analytics</button>
+            </div>
+            <div id="monthlyChartContainer" class="monthly-chart-container" style="display: none;">
                 <canvas id="monthlyChart" aria-label="Daily calories and protein over the last 30 days"></canvas>
             </div>
         </section>
@@ -246,7 +243,11 @@
         const mealDatePicker = document.getElementById('mealDatePicker');
         const previousMealDay = document.getElementById('previousMealDay');
         const nextMealDay = document.getElementById('nextMealDay');
+        const monthlyAnalyticsToggle = document.getElementById('monthlyAnalyticsToggle');
+        const monthlyChartContainer = document.getElementById('monthlyChartContainer');
         let monthlyChart = null;
+        let monthlyAnalyticsLoaded = false;
+        let monthlyAnalyticsRequest = null;
         let mealFetchController = null;
 
         function formatLocalDate(date) {
@@ -308,13 +309,9 @@
                 const totals = meals.reduce((summary, meal) => ({
                     calories: summary.calories + (Number(meal.calories) || 0),
                     protein: summary.protein + (Number(meal.protein) || 0),
-                    carbs: summary.carbs + (Number(meal.carbs) || 0),
-                    fats: summary.fats + (Number(meal.fats) || 0)
-                }), { calories: 0, protein: 0, carbs: 0, fats: 0 });
+                }), { calories: 0, protein: 0 });
                 document.getElementById('calsConsumed').textContent = Math.round(totals.calories);
                 document.getElementById('proteinConsumed').textContent = Math.round(totals.protein * 10) / 10;
-                document.getElementById('carbsConsumed').textContent = Math.round(totals.carbs * 10) / 10;
-                document.getElementById('fatsConsumed').textContent = Math.round(totals.fats * 10) / 10;
                 document.getElementById('mealsLoggedCount').textContent = meals.length;
                 renderMealHistory(meals);
             } catch (err) {
@@ -348,82 +345,96 @@
             fetchMealsForSelectedDate();
         });
 
-        async function fetchMonthlyMeals() {
-            if (!userId) return;
-            try {
-                const response = await fetch(`/api/meals/monthly/${userId}`);
-                const data = await response.json();
-                if (!response.ok || !data.success) {
-                    throw new Error(data.message || 'Failed to load monthly progress.');
-                }
-
-                const days = data.days || [];
-                const context = document.getElementById('monthlyChart').getContext('2d');
-                const chartData = {
-                    labels: days.map(day => new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })),
-                    datasets: [
-                        {
-                            label: 'Calories',
-                            data: days.map(day => day.totalCalories || 0),
-                            backgroundColor: 'rgba(34, 197, 94, 0.72)',
-                            borderColor: '#22c55e',
-                            borderWidth: 1,
-                            borderRadius: 4,
-                            yAxisID: 'y'
-                        },
-                        {
-                            label: 'Protein (g)',
-                            data: days.map(day => day.totalProtein || 0),
-                            backgroundColor: 'rgba(245, 158, 11, 0.72)',
-                            borderColor: '#f59e0b',
-                            borderWidth: 1,
-                            borderRadius: 4,
-                            yAxisID: 'y1'
-                        }
-                    ]
-                };
-                const chartOptions = {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    scales: {
-                        x: {
-                            ticks: { color: '#475569', maxRotation: 0, autoSkip: true },
-                            grid: { color: 'rgba(148, 163, 184, 0.15)' }
-                        },
-                        y: {
-                            beginAtZero: true,
-                            position: 'left',
-                            title: { display: true, text: 'Calories', color: '#475569' },
-                            ticks: { color: '#475569' },
-                            grid: { color: 'rgba(148, 163, 184, 0.2)' }
-                        },
-                        y1: {
-                            beginAtZero: true,
-                            position: 'right',
-                            title: { display: true, text: 'Protein (g)', color: '#475569' },
-                            ticks: { color: '#475569' },
-                            grid: { drawOnChartArea: false }
-                        }
-                    },
-                    plugins: {
-                        legend: { labels: { color: '#0f172a', usePointStyle: true } }
-                    }
-                };
-                if (monthlyChart) {
-                    monthlyChart.data = chartData;
-                    monthlyChart.update();
-                } else {
-                    monthlyChart = new Chart(context, { type: 'bar', data: chartData, options: chartOptions });
-                }
-            } catch (err) {
-                console.error('Failed to load monthly progress:', err);
-                showMessage(err.message || 'Failed to load monthly progress.', 'error');
-            }
-        }
-
         fetchMealsForSelectedDate();
-        fetchMonthlyMeals();
+
+        monthlyAnalyticsToggle.addEventListener('click', async () => {
+            const shouldShow = monthlyChartContainer.style.display === 'none';
+            monthlyChartContainer.style.display = shouldShow ? 'block' : 'none';
+            monthlyAnalyticsToggle.textContent = shouldShow ? 'Hide Monthly Analytics' : 'Show Monthly Analytics';
+            monthlyAnalyticsToggle.setAttribute('aria-expanded', String(shouldShow));
+
+            if (!shouldShow || monthlyAnalyticsLoaded || monthlyAnalyticsRequest) return;
+            if (!userId) {
+                showMessage('Could not load monthly progress because your user ID is missing.', 'error');
+                return;
+            }
+
+            monthlyAnalyticsRequest = (async () => {
+                try {
+                    const response = await fetch(`/api/meals/monthly/${userId}`);
+                    const data = await response.json();
+                    if (!response.ok || !data.success) {
+                        throw new Error(data.message || 'Failed to load monthly progress.');
+                    }
+
+                    const days = data.days || [];
+                    const chartData = {
+                        labels: days.map(day => new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })),
+                        datasets: [
+                            {
+                                label: 'Calories',
+                                data: days.map(day => day.totalCalories || 0),
+                                backgroundColor: 'rgba(34, 197, 94, 0.72)',
+                                borderColor: '#22c55e',
+                                borderWidth: 1,
+                                borderRadius: 4,
+                                yAxisID: 'y'
+                            },
+                            {
+                                label: 'Protein (g)',
+                                data: days.map(day => day.totalProtein || 0),
+                                backgroundColor: 'rgba(245, 158, 11, 0.72)',
+                                borderColor: '#f59e0b',
+                                borderWidth: 1,
+                                borderRadius: 4,
+                                yAxisID: 'y1'
+                            }
+                        ]
+                    };
+                    const chartOptions = {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        scales: {
+                            x: {
+                                ticks: { color: '#475569', maxRotation: 45, autoSkip: true, font: { size: 10 } },
+                                grid: { color: 'rgba(148, 163, 184, 0.15)' }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                position: 'left',
+                                title: { display: true, text: 'Calories', color: '#475569', font: { size: 11 } },
+                                ticks: { color: '#475569', font: { size: 10 } },
+                                grid: { color: 'rgba(148, 163, 184, 0.2)' }
+                            },
+                            y1: {
+                                beginAtZero: true,
+                                position: 'right',
+                                title: { display: true, text: 'Protein (g)', color: '#475569', font: { size: 11 } },
+                                ticks: { color: '#475569', font: { size: 10 } },
+                                grid: { drawOnChartArea: false }
+                            }
+                        },
+                        plugins: {
+                            legend: { labels: { color: '#0f172a', usePointStyle: true, boxWidth: 8, boxHeight: 8, padding: 12, font: { size: 11 } } }
+                        }
+                    };
+                    monthlyChart = new Chart(document.getElementById('monthlyChart').getContext('2d'), {
+                        type: 'bar',
+                        data: chartData,
+                        options: chartOptions
+                    });
+                    monthlyAnalyticsLoaded = true;
+                } catch (err) {
+                    console.error('Failed to load monthly progress:', err);
+                    showMessage(err.message || 'Failed to load monthly progress.', 'error');
+                } finally {
+                    monthlyAnalyticsRequest = null;
+                }
+            })();
+
+            await monthlyAnalyticsRequest;
+        });
 
         const mealSelect = document.getElementById('mealSelect');
         const mealCategory = document.getElementById('mealCategory');
@@ -431,8 +442,6 @@
         const mealQty = document.getElementById('mealQty');
         const mealCalories = document.getElementById('mealCalories');
         const mealProtein = document.getElementById('mealProtein');
-        const mealCarbs = document.getElementById('mealCarbs');
-        const mealFats = document.getElementById('mealFats');
 
         let baseCals = 0; let baseProt = 0;
 
@@ -446,8 +455,8 @@
 
         mealSelect.addEventListener('change', function() {
             const selectedOption = this.options[this.selectedIndex];
-            baseCals = parseInt(selectedOption.getAttribute('data-cals')) || 0;
-            baseProt = parseInt(selectedOption.getAttribute('data-prot')) || 0;
+            baseCals = Number(selectedOption.getAttribute('data-cals')) || 0;
+            baseProt = Number(selectedOption.getAttribute('data-prot')) || 0;
 
             if (this.value === 'Custom') {
                 customMealName.style.display = 'block'; mealSelect.style.flex = "1";
@@ -462,10 +471,8 @@
         document.getElementById('addMealBtn').addEventListener('click', async () => {
             let mealName = mealSelect.value === 'Custom' ? customMealName.value.trim() : mealSelect.value;
             const category = mealCategory.value;
-            const addedCals = parseInt(mealCalories.value) || 0;
-            const addedProt = parseInt(mealProtein.value) || 0;
-            const addedCarbs = parseFloat(mealCarbs.value) || 0;
-            const addedFats = parseFloat(mealFats.value) || 0;
+            const addedCals = parseFloat(mealCalories.value) || 0;
+            const addedProt = parseFloat(mealProtein.value) || 0;
             const qty = parseInt(mealQty.value) || 1;
 
             if (!mealName || addedCals <= 0) {
@@ -483,8 +490,6 @@
                         category,
                         calories: addedCals / qty,
                         protein: addedProt / qty,
-                        carbs: addedCarbs / qty,
-                        fats: addedFats / qty,
                         qty
                     })
                 });
@@ -493,10 +498,9 @@
                 if (data.success) {
                     showMessage("Meal logged successfully!", "success");
                     fetchMealsForSelectedDate();
-                    fetchMonthlyMeals();
 
                     mealSelect.value = ''; customMealName.style.display = 'none'; customMealName.value = '';
-                    mealQty.value = 1; mealCalories.value = ''; mealProtein.value = ''; mealCarbs.value = ''; mealFats.value = ''; mealSelect.style.flex = "2";
+                    mealQty.value = 1; mealCalories.value = ''; mealProtein.value = ''; mealSelect.style.flex = "2";
                 } else {
                     showMessage(data.message || "Failed to log meal.", "error");
                 }
@@ -542,7 +546,6 @@
                 document.getElementById('waterConsumed').innerText = 0;
                 resetModal.style.display = 'none';
                 await fetchMealsForSelectedDate();
-                fetchMonthlyMeals();
                 showMessage("Today's meals and water progress reset.", "success");
             } catch (err) {
                 showMessage("Server error. Could not reset today's progress.", "error");

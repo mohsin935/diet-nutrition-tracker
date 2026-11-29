@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Lookup - NutriTrack</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .lookup-main { max-width: 1100px; margin: 0 auto; padding: 125px 6% 60px; min-height: 75vh; }
+        .lookup-header { text-align: center; margin-bottom: 30px; }
+        .lookup-header h1 { font-size: 36px; font-weight: 800; color: var(--text-main); }
+        .lookup-header p { color: var(--text-muted); margin-top: 8px; }
+        .search-form {
+            display: flex; gap: 10px; max-width: 760px; margin: 0 auto 18px;
+            padding: 10px; background: var(--white); border: 1px solid #e2e8f0;
+            border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+        }
+        .search-form input {
+            flex: 1; min-width: 0; border: 0; outline: 0; padding: 10px 12px;
+            color: var(--text-main); font-size: 16px; background: transparent;
+        }
+        .search-form button, .log-food-button {
+            background: var(--primary-color); color: white; border: 0;
+            border-radius: 10px; padding: 11px 20px; font-weight: 600; cursor: pointer;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .search-form button:hover, .log-food-button:hover { opacity: 0.9; transform: translateY(-1px); }
+        .lookup-status { min-height: 24px; margin: 0 auto 20px; text-align: center; color: var(--text-muted); font-size: 14px; }
+        .lookup-status.error { color: #b91c1c; }
+        .food-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 18px; }
+        .food-card {
+            display: flex; flex-direction: column; padding: 20px; background: var(--white);
+            border: 1px solid #f1f5f9; border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+        }
+        .food-card h2 { font-size: 17px; line-height: 1.4; color: var(--text-main); }
+        .food-serving { margin-top: 5px; color: var(--text-muted); font-size: 12px; }
+        .food-source { align-self: flex-start; margin: 12px 0; padding: 3px 8px; border-radius: 20px; background: #f0fdf4; color: var(--primary-dark); font-size: 11px; font-weight: 600; }
+        .food-macros { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin: 0 0 18px; }
+        .food-macros div { padding: 9px; border-radius: 9px; background: var(--bg-light); }
+        .food-macros dt { color: var(--text-muted); font-size: 11px; }
+        .food-macros dd { margin: 2px 0 0; color: var(--text-main); font-size: 14px; font-weight: 700; }
+        .log-food-button { width: 100%; margin-top: auto; }
+        .log-food-button:disabled { opacity: 0.65; cursor: wait; transform: none; }
+        @media (max-width: 600px) {
+            .lookup-main { padding: 110px 5% 40px; }
+            .lookup-header h1 { font-size: 29px; }
+            .search-form { padding: 7px; }
+            .search-form button { padding: 10px 14px; }
+            .food-results { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <a href="index.html" class="logo" style="text-decoration: none;">Nutri<span>Track</span></a>
+        <div class="menu-toggle" id="mobile-menu">
+            <span></span><span></span><span></span>
+        </div>
+        <nav class="nav-links" id="nav-links">
+            <a href="index.html">Home</a>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="bmi.html">BMI</a>
+            <a href="profile.html">Profile</a>
+            <a href="guide.html">Guide</a>
+            <a href="/nutrition-lookup" class="active" style="color: var(--primary-color);">Food Lookup</a>
+            <a href="about.html">About</a>
+            <a href="contact.html">Contact</a>
+            <a href="login.html" id="logoutBtn" style="background: #ef4444; color: var(--white); padding: 6px 18px; border-radius: 20px; font-weight: 600; text-decoration: none;">Logout</a>
+        </nav>
+    </header>
+
+    <main class="lookup-main">
+        <div class="lookup-header">
+            <h1>Food Nutrition Lookup</h1>
+            <p>Search foods for nutrition per 100 g and add them to today's meal log.</p>
+        </div>
+        <form class="search-form" id="foodSearchForm">
+            <input id="foodSearchInput" type="search" placeholder="Search banana, oats, chicken breast..." aria-label="Search for a food" autocomplete="off" required>
+            <button type="submit">Search</button>
+        </form>
+        <div id="lookupStatus" class="lookup-status" role="status" aria-live="polite">Try a food like banana, oats, cheddar cheese, almonds, or lentils.</div>
+        <section id="foodResults" class="food-results" aria-label="Food search results"></section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-container">
+            <a href="index.html" class="footer-logo" style="text-decoration: none;">Nutri<span>Track</span></a>
+            <ul class="footer-links-list">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="bmi.html">BMI</a></li>
+                <li><a href="profile.html">Profile</a></li>
+                <li><a href="guide.html">Guide</a></li>
+                <li><a href="/nutrition-lookup">Food Lookup</a></li>
+            </ul>
+            <div class="footer-credit">Designed by Mohsin</div>
+        </div>
+    </footer>
+
+    <script>
+        if (localStorage.getItem('nutriLoggedIn') !== 'true') {
+            window.location.replace('login.html');
+        }
+
+        const userId = localStorage.getItem('nutriUserId');
+        const foodSearchInput = document.getElementById('foodSearchInput');
+        const foodSearchForm = document.getElementById('foodSearchForm');
+        const foodResults = document.getElementById('foodResults');
+        const lookupStatus = document.getElementById('lookupStatus');
+        let searchTimer = null;
+        let searchController = null;
+        let searchSequence = 0;
+
+        const localFoods = [
+            { name: 'Roti / Chapati', terms: ['roti', 'chapati'], calories: 297, protein: 8.5, serving: '1 medium (about 40 g)' },
+            { name: 'Mixed Sabzi / Aloo Gobhi', terms: ['sabzi', 'aloo gobhi', 'mixed vegetable'], calories: 100, protein: 2.5, serving: '1 bowl (about 150 g)' },
+            { name: 'Daal (Masoor)', terms: ['daal', 'dal', 'lentil', 'masoor'], calories: 116, protein: 9, serving: '1 bowl cooked (about 200 g)' },
+            { name: 'Boiled Egg', terms: ['egg', 'eggs', 'boiled egg'], calories: 155, protein: 13, serving: '1 large egg (about 50 g)' },
+            { name: 'White Rice, cooked', terms: ['rice', 'white rice', 'chawal'], calories: 130, protein: 2.7, serving: '1 cup cooked (about 158 g)' },
+            { name: 'Whole Milk', terms: ['milk', 'whole milk'], calories: 61, protein: 3.2, serving: '1 cup (about 244 g)' },
+            { name: 'Banana', terms: ['banana'], calories: 89, protein: 1.1, serving: '1 medium (about 118 g)' },
+            { name: 'Oats, dry', terms: ['oat', 'oats', 'oatmeal'], calories: 389, protein: 16.9, serving: '1/2 cup dry (about 40 g)' },
+            { name: 'Chicken breast, cooked', terms: ['chicken', 'chicken breast'], calories: 165, protein: 31, serving: '1 breast portion (about 100 g)' },
+            { name: 'Cheddar cheese', terms: ['cheddar', 'cheese'], calories: 403, protein: 25, serving: '1 slice (about 28 g)' },
+            { name: 'Almonds', terms: ['almond', 'almonds'], calories: 579, protein: 21.2, serving: '1 handful (about 28 g)' },
+            { name: 'Lentils, cooked', terms: ['lentil', 'lentils'], calories: 116, protein: 9, serving: '1 cup cooked (about 198 g)' }
+        ];
+
+        function setStatus(message, isError = false) {
+            lookupStatus.textContent = message;
+            lookupStatus.classList.toggle('error', isError);
+        }
+
+        function createFoodCard(food) {
+            const card = document.createElement('article');
+            card.className = 'food-card';
+            const title = document.createElement('h2');
+            title.textContent = food.name;
+            const serving = document.createElement('p');
+            serving.className = 'food-serving';
+            serving.textContent = `${food.serving} · values per 100 g`;
+            const source = document.createElement('span');
+            source.className = 'food-source';
+            source.textContent = food.source;
+
+            const macros = document.createElement('dl');
+            macros.className = 'food-macros';
+            [
+                ['Calories', `${food.calories} kcal`],
+                ['Protein', `${food.protein} g`]
+            ].forEach(([label, value]) => {
+                const item = document.createElement('div');
+                const term = document.createElement('dt');
+                term.textContent = label;
+                const amount = document.createElement('dd');
+                amount.textContent = value;
+                item.append(term, amount);
+                macros.appendChild(item);
+            });
+
+            const logButton = document.createElement('button');
+            logButton.type = 'button';
+            logButton.className = 'log-food-button';
+            logButton.textContent = "Log to Today's Meals";
+            logButton.addEventListener('click', () => logFood(food, logButton));
+            card.append(title, serving, source, macros, logButton);
+            return card;
+        }
+
+        function renderFoods(foods) {
+            foodResults.replaceChildren(...foods.map(createFoodCard));
+        }
+
+        function filterLocalFoods(query) {
+            const normalizedQuery = query.trim().toLowerCase();
+            if (!normalizedQuery) return [];
+            return localFoods
+                .filter(food => food.name.toLowerCase().includes(normalizedQuery) ||
+                    food.terms.some(term => term.includes(normalizedQuery) || normalizedQuery.includes(term)))
+                .map(food => ({ ...food, source: 'Local estimate' }));
+        }
+
+        function normalizeProduct(product) {
+            const nutrients = product.nutriments || {};
+            const numberOrNull = value => {
+                const number = Number(value);
+                return Number.isFinite(number) && number >= 0 ? Math.round(number * 10) / 10 : null;
+            };
+            const calories = numberOrNull(nutrients['energy-kcal_100g']);
+            if (calories === null) return null;
+
+            return {
+                name: product.product_name || product.product_name_en || 'Food product',
+                calories,
+                protein: numberOrNull(nutrients.proteins_100g) ?? 0,
+                serving: product.serving_size || '100 g',
+                source: 'Open Food Facts',
+                terms: []
+            };
+        }
+
+        async function searchFoods(query) {
+            const sequence = ++searchSequence;
+            if (searchController) searchController.abort();
+            searchController = new AbortController();
+            const fallbackFoods = filterLocalFoods(query);
+            renderFoods(fallbackFoods);
+            setStatus(fallbackFoods.length ? 'Showing local matches while searching live food data…' : 'Searching food database…');
+
+            const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=12`;
+            try {
+                const response = await fetch(url, { signal: searchController.signal });
+                if (!response.ok) throw new Error('The live food database is unavailable right now.');
+                const data = await response.json();
+                if (sequence !== searchSequence) return;
+
+                const liveFoods = (data.products || []).map(normalizeProduct).filter(Boolean);
+                const seenNames = new Set(liveFoods.map(food => food.name.toLowerCase()));
+                const combinedFoods = [
+                    ...liveFoods,
+                    ...fallbackFoods.filter(food => !seenNames.has(food.name.toLowerCase()))
+                ];
+                renderFoods(combinedFoods);
+                setStatus(combinedFoods.length
+                    ? `${liveFoods.length} live result${liveFoods.length === 1 ? '' : 's'} and ${fallbackFoods.length} local match${fallbackFoods.length === 1 ? '' : 'es'} shown.`
+                    : 'No nutrition results found. Try another food name.');
+            } catch (error) {
+                if (error.name === 'AbortError' || sequence !== searchSequence) return;
+                console.error('Food lookup failed:', error);
+                setStatus(fallbackFoods.length
+                    ? 'Live search is unavailable. Showing local nutrition estimates.'
+                    : 'Could not reach the live food database. Try a common food such as rice, daal, or milk.', true);
+                renderFoods(fallbackFoods);
+            }
+        }
+
+        foodSearchInput.addEventListener('input', () => {
+            const query = foodSearchInput.value.trim();
+            if (searchTimer) clearTimeout(searchTimer);
+            if (searchController) searchController.abort();
+            searchSequence += 1;
+            if (!query) {
+                foodResults.replaceChildren();
+                setStatus('Try a food like banana, oats, cheddar cheese, almonds, or lentils.');
+                return;
+            }
+
+            const fallbackFoods = filterLocalFoods(query);
+            renderFoods(fallbackFoods);
+            setStatus(fallbackFoods.length ? 'Local matches shown. Searching live food data…' : 'Searching live food data…');
+            searchTimer = setTimeout(() => searchFoods(query), 350);
+        });
+
+        foodSearchForm.addEventListener('submit', event => {
+            event.preventDefault();
+            if (searchTimer) clearTimeout(searchTimer);
+            const query = foodSearchInput.value.trim();
+            if (query) searchFoods(query);
+        });
+
+        async function logFood(food, button) {
+            if (!userId) {
+                setStatus('Your user ID is missing. Please sign in again before logging meals.', true);
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = 'Logging…';
+            try {
+                const response = await fetch('/api/meals/log', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userId,
+                        name: food.name,
+                        category: 'Snack',
+                        calories: food.calories,
+                        protein: food.protein,
+                        qty: 1
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || 'Could not log this food.');
+                }
+                button.textContent = 'Added to Today’s Meals';
+                setStatus(`${food.name} was added to today's meals.`);
+            } catch (error) {
+                console.error('Could not log food:', error);
+                button.disabled = false;
+                button.textContent = "Log to Today's Meals";
+                setStatus(error.message || 'Could not log this food. Please try again.', true);
+            }
+        }
+
+        document.getElementById('logoutBtn').addEventListener('click', event => {
+            event.preventDefault();
+            localStorage.clear();
+            window.location.href = 'login.html';
+        });
+
+        (function () {
+            const toggle = document.getElementById('mobile-menu');
+            const links = document.getElementById('nav-links');
+            if (!toggle || !links) return;
+            toggle.addEventListener('click', event => {
+                event.stopPropagation();
+                links.classList.toggle('active');
+                toggle.classList.toggle('open');
+            });
+            document.addEventListener('click', event => {
+                if (!links.contains(event.target) && !toggle.contains(event.target)) {
+                    links.classList.remove('active');
+                    toggle.classList.remove('open');
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
