@@ -11,6 +11,13 @@
         .history-item:last-child { border-bottom: none; }
         .history-name { font-weight: 600; color: var(--text-main); }
         .history-cals { color: var(--primary-dark); font-weight: 700; }
+        .history-item-details { display: flex; align-items: center; gap: 10px; }
+        .meal-delete-btn {
+            padding: 6px 10px; border: 1px solid #ef4444; border-radius: 8px;
+            background: #fff; color: #dc2626; font-size: 12px; font-weight: 600; cursor: pointer;
+        }
+        .meal-delete-btn:hover { background: #fef2f2; }
+        .meal-delete-btn:disabled { opacity: 0.6; cursor: wait; }
         .icon-btn { display: flex; align-items: center; gap: 8px; }
         .category-badge { font-size: 11px; background: #e2e8f0; padding: 2px 8px; border-radius: 6px; color: var(--text-muted); margin-left: 6px; }
         
@@ -249,6 +256,7 @@
         let monthlyAnalyticsLoaded = false;
         let monthlyAnalyticsRequest = null;
         let mealFetchController = null;
+        let currentMeals = [];
 
         function formatLocalDate(date) {
             const year = date.getFullYear();
@@ -259,6 +267,16 @@
 
         function updateDateNavigation() {
             nextMealDay.disabled = mealDatePicker.value >= formatLocalDate(new Date());
+        }
+
+        function updateDailySummary(meals) {
+            const totals = meals.reduce((summary, meal) => ({
+                calories: summary.calories + (Number(meal.calories) || 0),
+                protein: summary.protein + (Number(meal.protein) || 0)
+            }), { calories: 0, protein: 0 });
+            document.getElementById('calsConsumed').textContent = Math.round(totals.calories);
+            document.getElementById('proteinConsumed').textContent = Math.round(totals.protein * 10) / 10;
+            document.getElementById('mealsLoggedCount').textContent = meals.length;
         }
 
         function renderMealHistory(meals) {
@@ -276,6 +294,7 @@
                 const li = document.createElement('li');
                 li.className = 'history-item';
                 const details = document.createElement('div');
+                details.className = 'history-item-details';
                 const name = document.createElement('span');
                 name.className = 'history-name';
                 name.textContent = `${item.qty || 1}x ${item.name}`;
@@ -286,9 +305,61 @@
                 const calories = document.createElement('span');
                 calories.className = 'history-cals';
                 calories.textContent = `${item.calories} kcal`;
-                li.append(details, calories);
+                const deleteButton = document.createElement('button');
+                deleteButton.type = 'button';
+                deleteButton.className = 'meal-delete-btn';
+                deleteButton.textContent = 'Delete';
+                deleteButton.setAttribute('aria-label', `Delete ${item.name}`);
+                deleteButton.addEventListener('click', () => deleteMeal(item));
+                li.append(details, calories, deleteButton);
                 historyList.appendChild(li);
             });
+        }
+
+        async function refreshMonthlyChart() {
+            if (
+                !monthlyAnalyticsLoaded ||
+                monthlyChartContainer.style.display === 'none' ||
+                !userId
+            ) return;
+
+            try {
+                const response = await fetch(`/api/meals/monthly/${userId}`);
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || 'Failed to refresh monthly progress.');
+                }
+
+                const days = data.days || [];
+                monthlyChart.data.labels = days.map(day =>
+                    new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+                );
+                monthlyChart.data.datasets[0].data = days.map(day => day.totalCalories || 0);
+                monthlyChart.data.datasets[1].data = days.map(day => day.totalProtein || 0);
+                monthlyChart.update();
+            } catch (err) {
+                console.error('Failed to refresh monthly progress:', err);
+                showMessage(err.message || 'Failed to refresh monthly progress.', 'error');
+            }
+        }
+
+        async function deleteMeal(meal) {
+            currentMeals = currentMeals.filter(item => item._id !== meal._id);
+            updateDailySummary(currentMeals);
+            renderMealHistory(currentMeals);
+
+            try {
+                const response = await fetch(`/api/meals/${meal._id}`, { method: 'DELETE' });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || 'Failed to delete meal.');
+                }
+                await refreshMonthlyChart();
+            } catch (err) {
+                await fetchMealsForSelectedDate();
+                console.error('Failed to delete meal:', err);
+                showMessage(err.message || 'Failed to delete meal.', 'error');
+            }
         }
 
         async function fetchMealsForSelectedDate() {
@@ -305,15 +376,9 @@
                 }
                 if (mealDatePicker.value !== selectedDate) return;
 
-                const meals = data.meals || [];
-                const totals = meals.reduce((summary, meal) => ({
-                    calories: summary.calories + (Number(meal.calories) || 0),
-                    protein: summary.protein + (Number(meal.protein) || 0),
-                }), { calories: 0, protein: 0 });
-                document.getElementById('calsConsumed').textContent = Math.round(totals.calories);
-                document.getElementById('proteinConsumed').textContent = Math.round(totals.protein * 10) / 10;
-                document.getElementById('mealsLoggedCount').textContent = meals.length;
-                renderMealHistory(meals);
+                currentMeals = data.meals || [];
+                updateDailySummary(currentMeals);
+                renderMealHistory(currentMeals);
             } catch (err) {
                 if (err.name !== 'AbortError') {
                     console.error('Failed to load meals from backend:', err);
@@ -498,6 +563,7 @@
                 if (data.success) {
                     showMessage("Meal logged successfully!", "success");
                     fetchMealsForSelectedDate();
+                    refreshMonthlyChart();
 
                     mealSelect.value = ''; customMealName.style.display = 'none'; customMealName.value = '';
                     mealQty.value = 1; mealCalories.value = ''; mealProtein.value = ''; mealSelect.style.flex = "2";

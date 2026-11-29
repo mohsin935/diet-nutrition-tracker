@@ -181,7 +181,7 @@
                 .map(food => ({ ...food, source: 'Local estimate' }));
         }
 
-        function normalizeProduct(product) {
+        function normalizeOpenFoodFactsProduct(product) {
             const nutrients = product.nutriments || {};
             const numberOrNull = value => {
                 const number = Number(value);
@@ -189,9 +189,11 @@
             };
             const calories = numberOrNull(nutrients['energy-kcal_100g']);
             if (calories === null) return null;
+            const name = (product.product_name_en || '').trim();
+            if (!/[a-zA-Z]/.test(name)) return null;
 
             return {
-                name: product.product_name || product.product_name_en || 'Food product',
+                name,
                 calories,
                 protein: numberOrNull(nutrients.proteins_100g) ?? 0,
                 serving: product.serving_size || '100 g',
@@ -200,38 +202,107 @@
             };
         }
 
+        function normalizeUsdaFood(food) {
+            const name = (food.description || '').trim();
+            if (!/[a-zA-Z]/.test(name)) return null;
+
+            const nutrients = food.foodNutrients || [];
+            const caloriesNutrient = nutrients.find(nutrient =>
+                String(nutrient.nutrientNumber) === '1008' ||
+                nutrient.nutrientId === 1008 ||
+                (/^energy$/i.test(nutrient.nutrientName || '') && /kcal/i.test(nutrient.unitName || ''))
+            );
+            const proteinNutrient = nutrients.find(nutrient =>
+                String(nutrient.nutrientNumber) === '1003' ||
+                nutrient.nutrientId === 1003 ||
+                /^protein$/i.test(nutrient.nutrientName || '')
+            );
+            const calories = Number(caloriesNutrient?.value);
+            if (!Number.isFinite(calories) || calories < 0) return null;
+            const protein = Number(proteinNutrient?.value);
+
+            return {
+                name,
+                calories: Math.round(calories * 10) / 10,
+                protein: Number.isFinite(protein) && protein >= 0 ? Math.round(protein * 10) / 10 : 0,
+                serving: '100 g',
+                source: 'USDA FoodData Central',
+                terms: []
+            };
+        }
+
         async function searchFoods(query) {
             const sequence = ++searchSequence;
             if (searchController) searchController.abort();
-            searchController = new AbortController();
             const fallbackFoods = filterLocalFoods(query);
             renderFoods(fallbackFoods);
             setStatus(fallbackFoods.length ? 'Showing local matches while searching live food data…' : 'Searching food database…');
 
-            const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=12`;
+            const requestProvider = async url => {
+                const controller = new AbortController();
+                searchController = controller;
+                let timedOut = false;
+                const timeout = setTimeout(() => {
+                    timedOut = true;
+                    controller.abort();
+                }, 8000);
+                try {
+                    const response = await fetch(url, { signal: controller.signal });
+                    if (!response.ok) throw new Error(`Food provider returned ${response.status}.`);
+                    return await response.json();
+                } catch (error) {
+                    if (sequence !== searchSequence) throw error;
+                    if (timedOut) throw new Error('Food provider request timed out.');
+                    throw error;
+                } finally {
+                    clearTimeout(timeout);
+                }
+            };
+
+            const openFoodFactsUrl = `https://world.openfoodfacts.org/api/v2/search?search_terms=${encodeURIComponent(query)}&lc=en&countries_tags_en=united-states&fields=product_name_en,product_name,nutriments,serving_size&page_size=15`;
+            const usdaUrl = `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&query=${encodeURIComponent(query)}&pageSize=12`;
             try {
-                const response = await fetch(url, { signal: searchController.signal });
-                if (!response.ok) throw new Error('The live food database is unavailable right now.');
-                const data = await response.json();
+                let liveFoods = [];
+                try {
+                    const data = await requestProvider(openFoodFactsUrl);
+                    liveFoods = (data.products || []).map(normalizeOpenFoodFactsProduct).filter(Boolean);
+                } catch (error) {
+                    if (sequence !== searchSequence) return;
+                    console.warn('Open Food Facts search failed; trying USDA:', error);
+                }
                 if (sequence !== searchSequence) return;
 
-                const liveFoods = (data.products || []).map(normalizeProduct).filter(Boolean);
-                const seenNames = new Set(liveFoods.map(food => food.name.toLowerCase()));
-                const combinedFoods = [
-                    ...liveFoods,
-                    ...fallbackFoods.filter(food => !seenNames.has(food.name.toLowerCase()))
-                ];
-                renderFoods(combinedFoods);
-                setStatus(combinedFoods.length
-                    ? `${liveFoods.length} live result${liveFoods.length === 1 ? '' : 's'} and ${fallbackFoods.length} local match${fallbackFoods.length === 1 ? '' : 'es'} shown.`
-                    : 'No nutrition results found. Try another food name.');
+                if (liveFoods.length) {
+                    renderFoods(liveFoods);
+                    setStatus(`${liveFoods.length} English Open Food Facts result${liveFoods.length === 1 ? '' : 's'} shown.`);
+                    return;
+                }
+
+                try {
+                    const data = await requestProvider(usdaUrl);
+                    liveFoods = (data.foods || []).map(normalizeUsdaFood).filter(Boolean);
+                } catch (error) {
+                    if (sequence !== searchSequence) return;
+                    console.warn('USDA FoodData Central search failed:', error);
+                }
+                if (sequence !== searchSequence) return;
+
+                if (liveFoods.length) {
+                    renderFoods(liveFoods);
+                    setStatus(`${liveFoods.length} English USDA result${liveFoods.length === 1 ? '' : 's'} shown.`);
+                } else {
+                    renderFoods(fallbackFoods);
+                    setStatus(fallbackFoods.length
+                        ? 'No English live results found. Showing local nutrition estimates.'
+                        : 'No English results found. Try another food name.', !fallbackFoods.length);
+                }
             } catch (error) {
-                if (error.name === 'AbortError' || sequence !== searchSequence) return;
+                if (sequence !== searchSequence) return;
                 console.error('Food lookup failed:', error);
+                renderFoods(fallbackFoods);
                 setStatus(fallbackFoods.length
                     ? 'Live search is unavailable. Showing local nutrition estimates.'
-                    : 'Could not reach the live food database. Try a common food such as rice, daal, or milk.', true);
-                renderFoods(fallbackFoods);
+                    : 'Could not reach live food databases. Try a common food such as rice, daal, or milk.', true);
             }
         }
 

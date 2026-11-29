@@ -170,6 +170,24 @@ exports.getMonthlyMeals = async (req, res) => {
     }
 };
 
+exports.deleteMeal = async (req, res) => {
+    try {
+        const { mealId } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(mealId)) {
+            return res.status(400).json({ success: false, message: 'A valid meal ID is required.' });
+        }
+
+        const meal = await Meal.findByIdAndDelete(mealId);
+        if (!meal) {
+            return res.status(404).json({ success: false, message: 'Meal not found.' });
+        }
+
+        res.status(200).json({ success: true, message: 'Meal deleted' });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+
 exports.deleteTodayMeals = async (req, res) => {
     try {
         const { userId } = req.params;
